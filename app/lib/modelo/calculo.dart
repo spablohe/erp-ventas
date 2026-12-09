@@ -15,5 +15,6 @@ double totalConIva(List<LineaPedido> lineas) {
 String? validarDescuento(String? texto) {
   final valor = double.tryParse((texto ?? '').replaceAll(',', '.'));
   if (valor == null) return 'Escribe un número';
+  if (valor < 0 || valor > 100) return 'El descuento debe estar entre 0 y 100';
   return null;
 }
