@@ -5,10 +5,14 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.sql.PreparedStatement;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
@@ -83,15 +87,24 @@ public class PedidoController {
     @PostMapping
     @Transactional
     public ResponseEntity<PedidoDto> crear(@Valid @RequestBody NuevoPedidoDto nuevo) {
-        int anio = LocalDate.now().getYear();
-        // Siguiente número de la serie del año: P-2026-0001, P-2026-0002...
-        String ultimo = jdbc.queryForObject("SELECT MAX(numero) FROM pedido WHERE numero LIKE ?",
-                String.class, "P-" + anio + "-%");
-        int siguiente = ultimo == null ? 1 : Integer.parseInt(ultimo.substring(7)) + 1;
-        String numero = String.format("P-%d-%04d", anio, siguiente);
-        jdbc.update("INSERT INTO pedido (numero, fecha, cliente_razon_social, comercial_id, total) VALUES (?,?,?,?,?)",
-                numero, LocalDate.now(), nuevo.clienteRazonSocial(), nuevo.comercialId(), total(nuevo.lineas()));
-        Long id = jdbc.queryForObject("SELECT id FROM pedido WHERE numero = ?", Long.class, numero);
+        // El número se obtiene del id que genera la base de datos, que es único aunque
+        // lleguen varias peticiones a la vez. Antes se calculaba con SELECT MAX(numero) + 1
+        // y dos peticiones simultáneas podían obtener el mismo número (error 500).
+        KeyHolder clave = new GeneratedKeyHolder();
+        jdbc.update(con -> {
+            PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO pedido (numero, fecha, cliente_razon_social, comercial_id, total) VALUES (?,?,?,?,?)",
+                    new String[] { "id" });
+            ps.setString(1, "TMP-" + UUID.randomUUID().toString().substring(0, 16));   // cabe en VARCHAR(20)
+            ps.setObject(2, LocalDate.now());
+            ps.setString(3, nuevo.clienteRazonSocial());
+            ps.setObject(4, nuevo.comercialId());
+            ps.setBigDecimal(5, total(nuevo.lineas()));
+            return ps;
+        }, clave);
+        Long id = clave.getKey().longValue();
+        jdbc.update("UPDATE pedido SET numero = ? WHERE id = ?",
+                String.format("P-%d-%04d", LocalDate.now().getYear(), id), id);
         for (LineaDto l : nuevo.lineas()) {
             jdbc.update("INSERT INTO linea_pedido (pedido_id, descripcion, cantidad, precio_unitario, descuento) VALUES (?,?,?,?,?)",
                     id, l.descripcion(), l.cantidad(), l.precioUnitario(), l.descuento() == null ? BigDecimal.ZERO : l.descuento());
