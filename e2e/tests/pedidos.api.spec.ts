@@ -7,6 +7,17 @@ const pedidoValido = {
 };
 
 test.describe('API de pedidos', () => {
+  test('con «limite» devuelve solo los más recientes y el total en X-Total-Count', async ({ request }) => {
+    await request.post('/api/pedidos', { data: pedidoValido });
+    await request.post('/api/pedidos', { data: pedidoValido });
+    const resp = await request.get('/api/pedidos?limite=1');
+    expect(resp.status()).toBe(200);
+    const pedidos = await resp.json();
+    expect(pedidos).toHaveLength(1);
+    expect(Number(resp.headers()['x-total-count'])).toBeGreaterThanOrEqual(2);
+    expect((await request.get('/api/pedidos?limite=0')).status()).toBe(400);
+  });
+
   test('crea un pedido en BORRADOR con el total con IVA', async ({ request }) => {
     const resp = await request.post('/api/pedidos', { data: pedidoValido });
     expect(resp.status()).toBe(201);

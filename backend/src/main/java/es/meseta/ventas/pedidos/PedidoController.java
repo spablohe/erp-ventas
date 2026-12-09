@@ -3,6 +3,7 @@ package es.meseta.ventas.pedidos;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -55,11 +56,24 @@ public class PedidoController {
                 rs.getString(4), rs.getString(5), rs.getBigDecimal(6));
     }
 
-    @Operation(summary = "Listar pedidos", description = "Devuelve los pedidos, opcionalmente filtrados por estado.")
+    @Operation(summary = "Listar pedidos", description = "Devuelve los pedidos, del más reciente al más antiguo, "
+            + "opcionalmente filtrados por estado. Con «limite» devuelve solo los N más recientes; "
+            + "la cabecera X-Total-Count indica cuántos hay en total.")
     @GetMapping
-    public List<PedidoDto> listar(@RequestParam(required = false) String estado) {
-        if (estado == null) return jdbc.query(SELECT + " ORDER BY id DESC", (rs, i) -> map(rs));
-        return jdbc.query(SELECT + " WHERE estado = ? ORDER BY id DESC", (rs, i) -> map(rs), estado);
+    public ResponseEntity<List<PedidoDto>> listar(@RequestParam(required = false) String estado,
+                                                  @RequestParam(required = false) Integer limite) {
+        if (limite != null && (limite < 1 || limite > 500)) {
+            throw new ErrorApi(HttpStatus.BAD_REQUEST, "El límite debe estar entre 1 y 500");
+        }
+        String where = estado == null ? "" : " WHERE estado = ?";
+        List<Object> args = new ArrayList<>();
+        if (estado != null) args.add(estado);
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM pedido" + where, Long.class, args.toArray());
+
+        String sql = SELECT + where + " ORDER BY id DESC";
+        if (limite != null) { sql += " LIMIT ?"; args.add(limite); }
+        List<PedidoDto> pedidos = jdbc.query(sql, (rs, i) -> map(rs), args.toArray());
+        return ResponseEntity.ok().header("X-Total-Count", String.valueOf(total)).body(pedidos);
     }
 
     @Operation(summary = "Consultar un pedido")
