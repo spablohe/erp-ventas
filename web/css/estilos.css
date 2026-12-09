@@ -13,7 +13,7 @@ th { background: #eef5f8; }
 td.importe, th.importe { text-align: right; }
 .fila { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .campo { display: flex; flex-direction: column; gap: .25rem; margin-bottom: 1rem; }
-.campo small { color: #b8b8b8; }
+.campo small { color: #6b7280; }
 input, select { font: inherit; padding: .4rem .5rem; border: 1px solid #c8ccd2; border-radius: 4px; }
 button { font: inherit; padding: .5rem 1.2rem; border: 0; border-radius: 4px; background: var(--azul); color: #fff; cursor: pointer; }
 button.secundario { background: #e5e7eb; color: var(--texto); }
