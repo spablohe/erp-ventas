@@ -21,14 +21,23 @@ class PedidosApi {
   PedidosApi(this.cliente, {this.baseUrl = 'http://localhost:8081'});
 
   Future<List<Pedido>> listar({String? estado}) async {
-    final uri = Uri.parse('$baseUrl/api/pedidos${estado == null ? '' : '?estado=$estado'}');
+    final uri = Uri.parse(
+      '$baseUrl/api/pedidos${estado == null ? '' : '?estado=$estado'}',
+    );
     final resp = await cliente.get(uri);
-    if (resp.statusCode != 200) throw ErrorApi(resp.statusCode, 'No se han podido cargar los pedidos');
+    if (resp.statusCode != 200)
+      throw ErrorApi(resp.statusCode, 'No se han podido cargar los pedidos');
     final datos = jsonDecode(utf8.decode(resp.bodyBytes)) as List;
-    return datos.map((j) => Pedido.fromJson(j as Map<String, dynamic>)).toList();
+    return datos
+        .map((j) => Pedido.fromJson(j as Map<String, dynamic>))
+        .toList();
   }
 
-  Future<Pedido> crear(String cliente, int comercialId, List<LineaPedido> lineas) async {
+  Future<Pedido> crear(
+    String cliente,
+    int comercialId,
+    List<LineaPedido> lineas,
+  ) async {
     final resp = await this.cliente.post(
       Uri.parse('$baseUrl/api/pedidos'),
       headers: {'Content-Type': 'application/json'},
@@ -38,9 +47,13 @@ class PedidosApi {
         'lineas': lineas.map((l) => l.toJson()).toList(),
       }),
     );
-    final datos = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+    final datos =
+        jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     if (resp.statusCode != 201) {
-      throw ErrorApi(resp.statusCode, (datos['errores'] as List?)?.join(' · ') ?? datos['message'] as String);
+      throw ErrorApi(
+        resp.statusCode,
+        (datos['errores'] as List?)?.join(' · ') ?? datos['message'] as String,
+      );
     }
     return Pedido.fromJson(datos);
   }

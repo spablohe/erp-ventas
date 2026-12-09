@@ -23,14 +23,15 @@ class _NuevoPedidoPageState extends State<NuevoPedidoPage> {
   final _euros = NumberFormat.currency(locale: 'es_ES', symbol: '€');
   bool _guardando = false;
 
-  double _num(TextEditingController c) => double.tryParse(c.text.replaceAll(',', '.')) ?? 0;
+  double _num(TextEditingController c) =>
+      double.tryParse(c.text.replaceAll(',', '.')) ?? 0;
 
   LineaPedido get _linea => LineaPedido(
-        descripcion: _descripcion.text.trim(),
-        cantidad: _num(_cantidad).toInt(),
-        precioUnitario: _num(_precio),
-        descuento: _num(_descuento),
-      );
+    descripcion: _descripcion.text.trim(),
+    cantidad: _num(_cantidad).toInt(),
+    precioUnitario: _num(_precio),
+    descuento: _num(_descuento),
+  );
 
   Future<void> _guardar() async {
     if (!_form.currentState!.validate()) return;
@@ -38,7 +39,9 @@ class _NuevoPedidoPageState extends State<NuevoPedidoPage> {
     final mensajero = ScaffoldMessenger.of(context);
     try {
       final p = await widget.api.crear(_cliente.text.trim(), 1, [_linea]);
-      mensajero.showSnackBar(SnackBar(content: Text('Pedido ${p.numero} creado')));
+      mensajero.showSnackBar(
+        SnackBar(content: Text('Pedido ${p.numero} creado')),
+      );
       if (mounted) Navigator.pop(context);
     } on ErrorApi catch (e) {
       mensajero.showSnackBar(SnackBar(content: Text(e.mensaje)));
@@ -61,7 +64,9 @@ class _NuevoPedidoPageState extends State<NuevoPedidoPage> {
               key: const Key('cliente'),
               controller: _cliente,
               decoration: const InputDecoration(labelText: 'Cliente'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'El cliente es obligatorio' : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'El cliente es obligatorio'
+                  : null,
             ),
             TextFormField(
               controller: _descripcion,
@@ -77,18 +82,25 @@ class _NuevoPedidoPageState extends State<NuevoPedidoPage> {
               key: const Key('precio'),
               controller: _precio,
               decoration: const InputDecoration(labelText: 'Precio (€)'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
             ),
             TextFormField(
               key: const Key('descuento'),
               controller: _descuento,
               decoration: const InputDecoration(labelText: 'Descuento (%)'),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               validator: validarDescuento,
             ),
             const SizedBox(height: 24),
-            Text('Total con IVA: ${_euros.format(totalConIva([_linea]))}',
-                key: const Key('total'), style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Total con IVA: ${_euros.format(totalConIva([_linea]))}',
+              key: const Key('total'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _guardando ? null : _guardar,
