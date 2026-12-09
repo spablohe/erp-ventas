@@ -12,9 +12,11 @@ function linea() {
 
 function recalcular() {
   const l = linea();
-  const importe = Math.round(l.cantidad * l.precioUnitario * (100 - l.descuento)) / 100;
-  $('#importe').textContent = euros.format(importe);
-  $('#total').textContent = euros.format(Math.round(importe * 121) / 100);
+  // Se redondea una sola vez, al final, igual que la API (antes se redondeaba
+  // el importe de la línea y luego el total, y salía un céntimo menos).
+  const centimos = l.cantidad * l.precioUnitario * (100 - l.descuento);   // importe en céntimos
+  $('#importe').textContent = euros.format(centimos / 100);
+  $('#total').textContent = euros.format(Math.round(centimos * 121 / 100) / 100);
 }
 
 function mostrar(texto, tipo) {
