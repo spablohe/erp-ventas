@@ -39,7 +39,7 @@ public class PedidoController {
             @Schema(description = "Descuento en %", example = "10.00") @DecimalMin("0") @DecimalMax("100") BigDecimal descuento) { }
 
     public record NuevoPedidoDto(
-            @Schema(example = "Talleres Duero") @NotBlank String clienteRazonSocial,
+            @Schema(example = "Talleres Duero") @NotBlank @Size(max = 100) String clienteRazonSocial,
             @Schema(example = "1") @NotNull Long comercialId,
             @NotEmpty List<@Valid LineaDto> lineas) { }
 
