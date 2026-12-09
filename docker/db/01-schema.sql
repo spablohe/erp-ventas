@@ -1,0 +1,18 @@
+CREATE TABLE IF NOT EXISTS pedido (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  numero VARCHAR(20) NOT NULL UNIQUE,
+  fecha DATE NOT NULL,
+  cliente_razon_social VARCHAR(100) NOT NULL,
+  comercial_id BIGINT NOT NULL,
+  estado VARCHAR(20) NOT NULL DEFAULT 'BORRADOR',
+  total DECIMAL(10,2) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS linea_pedido (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  pedido_id BIGINT NOT NULL,
+  descripcion VARCHAR(100) NOT NULL,
+  cantidad INT NOT NULL,
+  precio_unitario DECIMAL(10,2) NOT NULL,
+  descuento DECIMAL(5,2) NOT NULL DEFAULT 0,
+  FOREIGN KEY (pedido_id) REFERENCES pedido(id)
+);

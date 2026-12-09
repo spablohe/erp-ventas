@@ -1,0 +1,10 @@
+informes/
+node_modules/
+test-results/
+backend/target/
+app/build/
+app/.dart_tool/
+.lighthouseci/
+.env
+*.tmp.mjs
+jmeter.log

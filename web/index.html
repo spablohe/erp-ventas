@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedidos · ERP Meseta</title>
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<header class="barra"><strong>ERP Meseta · Ventas</strong>
+  <nav><a href="index.html">Pedidos</a><a href="pedido-nuevo.html">Nuevo pedido</a></nav></header>
+<main>
+  <img class="portada" src="img/portada.png" alt="Almacén de Distribuciones Meseta">
+  <h1>Pedidos</h1>
+  <div class="tarjeta">
+    <div class="campo">
+      <label for="filtro-estado">Estado</label>
+      <select id="filtro-estado">
+        <option value="">Todos</option><option>BORRADOR</option><option>CONFIRMADO</option><option>SERVIDO</option>
+      </select>
+    </div>
+    <table>
+      <thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Estado</th><th class="importe">Total</th></tr></thead>
+      <tbody id="pedidos"></tbody>
+    </table>
+    <p id="resumen"></p>
+  </div>
+</main>
+<script src="js/pedidos.js"></script>
+</body>
+</html>

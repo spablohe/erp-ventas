@@ -1,0 +1,11 @@
+# Reglas de ZAP para este proyecto (formato: id<TAB>acción<TAB>(nombre) justificación).
+# Acciones: FAIL = la prueba falla si aparece · WARN = se informa sin fallar · IGNORE = no se informa.
+# Las reglas que no aparecen aquí se tratan como WARN.
+10020	FAIL	(Missing Anti-clickjacking Header) Sin cabecera, otra web puede incrustar el ERP en un iframe.
+10021	FAIL	(X-Content-Type-Options Header Missing) Evita que el navegador interprete un fichero con otro tipo.
+10036	FAIL	(Server Leaks Version Information) No se publica la versión exacta del servidor.
+10038	FAIL	(Content Security Policy Header Not Set) La CSP limita los orígenes de scripts y estilos.
+30001	FAIL	(Buffer Overflow) En esta API indica una entrada demasiado larga que provoca un error 500.
+30002	FAIL	(Format String Error) Mismo origen que la anterior: el servidor no valida la longitud.
+90004	IGNORE	(Cross-Origin-*-Policy) La aplicación no usa recursos de otros orígenes; se revisará si se incrustan.
+10049	IGNORE	(Storable and Cacheable Content) Informativo: el contenido estático puede cachearse.

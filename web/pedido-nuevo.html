@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuevo pedido · ERP Meseta</title>
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<header class="barra"><strong>ERP Meseta · Ventas</strong>
+  <nav><a href="index.html">Pedidos</a><a href="pedido-nuevo.html">Nuevo pedido</a></nav></header>
+<main>
+  <h1>Nuevo pedido</h1>
+  <form id="form-pedido" class="tarjeta" novalidate>
+    <div class="fila">
+      <div class="campo">
+        <label for="cliente">Cliente</label>
+        <input id="cliente" name="cliente" required size="40">
+        <small>Razón social tal como aparece en el CRM.</small>
+      </div>
+      <div class="campo">
+        <label for="comercial">Comercial</label>
+        <select id="comercial"><option value="1">Lucía Herrero</option><option value="2">Marcos Sastre</option></select>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio (€)</th><th>Descuento (%)</th><th class="importe">Importe</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><input id="descripcion" value="Disco duro SSD 1 TB" aria-label="Producto"></td>
+          <td><input id="cantidad" type="number" min="1" value="5" aria-label="Cantidad"></td>
+          <td><input id="precio" type="number" min="0" step="0.01" value="100" aria-label="Precio"></td>
+          <td><input id="descuento" type="number" min="0" max="100" step="0.01" value="0"></td>
+          <td class="importe" id="importe"></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="total">Total con IVA: <strong id="total"></strong></p>
+    <button id="guardar" type="submit">Guardar pedido</button>
+    <div id="mensaje" role="status"></div>
+  </form>
+</main>
+<script src="js/pedido-nuevo.js"></script>
+</body>
+</html>

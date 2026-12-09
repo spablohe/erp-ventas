@@ -1,0 +1,10 @@
+{
+  "name": "erp-ventas-lighthouse",
+  "private": true,
+  "scripts": {
+    "test": "lhci autorun"
+  },
+  "devDependencies": {
+    "@lhci/cli": "^0.16.1"
+  }
+}

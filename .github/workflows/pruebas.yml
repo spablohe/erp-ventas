@@ -1,0 +1,157 @@
+# Ejecuta todas las pruebas y publica un informe consolidado.
+#
+# Coste: 0 €. Los runners ubuntu-latest son gratuitos sin límite en repositorios públicos.
+# En un repositorio privado consumen los minutos gratuitos de la cuenta (2000 al mes en el plan
+# Free; 3000 con GitHub Education). Una ejecución completa tarda unos 10 minutos.
+name: Pruebas
+
+on:
+  push:
+    branches: [main, develop]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+  workflow_dispatch:          # botón «Run workflow» para lanzarlo a mano
+
+concurrency:                  # si llega otro push, se cancela la ejecución anterior y se ahorran minutos
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ------------------------------------------------------------------ app Flutter
+  flutter:
+    name: Flutter Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: sudo apt-get install -y -qq lcov
+      - run: flutter pub get
+      - name: Pruebas unitarias y de widgets
+        id: pruebas
+        continue-on-error: true
+        run: |
+          mkdir -p ../informes/flutter
+          flutter test --coverage --coverage-path ../informes/flutter/lcov.info \
+                       --file-reporter json:../informes/flutter/resultados.json
+      - name: Informes JUnit y de cobertura
+        if: always()
+        run: |
+          dart pub global activate junitreport
+          dart pub global run junitreport:tojunit --base "$PWD/" \
+            --input ../informes/flutter/resultados.json --output ../informes/flutter/junit.xml
+          genhtml -q ../informes/flutter/lcov.info -o ../informes/flutter/cobertura
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: flutter, path: informes/flutter, retention-days: 14 }
+      - if: steps.pruebas.outcome == 'failure'
+        run: exit 1
+
+  # ------------------------------------------------------------------ sistema completo
+  sistema:
+    name: Playwright, JMeter, ZAP y Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Arrancar la aplicación
+        run: docker compose up -d --build --wait
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD || 'erp-ci' }}
+
+      - name: Playwright
+        id: playwright
+        continue-on-error: true
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: JMeter (carga)
+        id: jmeter
+        continue-on-error: true
+        working-directory: rendimiento
+        run: |
+          curl -sSL https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz | tar xz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/apache-jmeter-5.6.3/bin/jmeter" -n -t ventas.jmx -Jusuarios=50 -Jduracion=60 \
+            -l ../informes/jmeter/resultados.jtl -e -o ../informes/jmeter/panel -j ../informes/jmeter/jmeter.log
+          node comprobar-umbrales.mjs ../informes/jmeter
+
+      - name: ZAP (frontal web y API)
+        id: zap
+        continue-on-error: true
+        run: |
+          mkdir -p informes/zap && chmod 777 informes/zap
+          estado=0
+          docker run --rm --network host -v "$PWD/seguridad:/zap/wrk/:rw" -v "$PWD/informes/zap:/zap/wrk/informes:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:8081 -c zap-reglas.tsv \
+            -r informes/zap-web.html -J informes/zap-web.json -I || estado=1
+          docker run --rm --network host -v "$PWD/seguridad:/zap/wrk/:rw" -v "$PWD/informes/zap:/zap/wrk/informes:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py -t http://localhost:8082/v3/api-docs -f openapi \
+            -c zap-reglas.tsv -r informes/zap-api.html -J informes/zap-api.json -I || estado=1
+          exit $estado
+
+      - name: Lighthouse
+        id: lighthouse
+        continue-on-error: true
+        working-directory: lighthouse
+        run: |
+          npm ci
+          npx lhci autorun
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: playwright, path: informes/playwright, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: jmeter, path: informes/jmeter, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: zap, path: informes/zap, retention-days: 14 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: lighthouse, path: informes/lighthouse, retention-days: 14 }
+
+      - name: ¿Ha fallado alguna prueba?
+        if: >-
+          steps.playwright.outcome == 'failure' || steps.jmeter.outcome == 'failure' ||
+          steps.zap.outcome == 'failure' || steps.lighthouse.outcome == 'failure'
+        run: |
+          echo "Playwright: ${{ steps.playwright.outcome }} · JMeter: ${{ steps.jmeter.outcome }} · ZAP: ${{ steps.zap.outcome }} · Lighthouse: ${{ steps.lighthouse.outcome }}"
+          exit 1
+
+  # ------------------------------------------------------------------ informe consolidado
+  informe:
+    name: Informe de pruebas
+    needs: [flutter, sistema]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: informes }
+      - run: node scripts/resumen.mjs informes
+      - uses: actions/upload-artifact@v4
+        with: { name: informe-completo, path: informes, retention-days: 30 }
+      # GitHub Pages es gratuito en repositorios públicos (y en privados con GitHub Education)
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && vars.PUBLICAR_PAGES == 'si'
+        with: { path: informes }
+
+  publicar:
+    name: Publicar en GitHub Pages
+    needs: informe
+    if: always() && github.ref == 'refs/heads/main' && vars.PUBLICAR_PAGES == 'si'
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.despliegue.outputs.page_url }}' }
+    steps:
+      - id: despliegue
+        uses: actions/deploy-pages@v4

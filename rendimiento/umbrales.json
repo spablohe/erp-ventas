@@ -1,0 +1,9 @@
+{
+  "_comentario": "Criterios de aceptación de la prueba de carga. Cada valor debe estar justificado en el plan de pruebas.",
+  "porPeticion": {
+    "GET listado de pedidos":  { "p95_ms": 500, "errores_pct": 0 },
+    "GET pedidos confirmados": { "p95_ms": 500, "errores_pct": 0 },
+    "POST nuevo pedido":       { "p95_ms": 800, "errores_pct": 0.5 }
+  },
+  "total": { "p95_ms": 800, "errores_pct": 1, "rendimiento_min_pet_s": 30 }
+}
