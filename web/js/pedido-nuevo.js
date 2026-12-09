@@ -28,13 +28,20 @@ $('#form-pedido').addEventListener('input', recalcular);
 
 $('#form-pedido').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const pedido = { clienteRazonSocial: $('#cliente').value.trim(), comercialId: Number($('#comercial').value), lineas: [linea()] };
-  const resp = await fetch('/api/pedidos', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pedido),
-  });
-  const datos = await resp.json();
-  if (resp.ok) mostrar(`Pedido ${datos.numero} creado. Total: ${euros.format(datos.total)}`, 'ok');
-  else mostrar(datos.errores ? datos.errores.join(' · ') : datos.message || 'No se ha podido guardar el pedido', 'error');
+  const boton = e.submitter ?? $('#form-pedido button');
+  if (boton.disabled) return;
+  boton.disabled = true;                       // evita un segundo envío con doble clic
+  try {
+    const pedido = { clienteRazonSocial: $('#cliente').value.trim(), comercialId: Number($('#comercial').value), lineas: [linea()] };
+    const resp = await fetch('/api/pedidos', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pedido),
+    });
+    const datos = await resp.json();
+    if (resp.ok) mostrar(`Pedido ${datos.numero} creado. Total: ${euros.format(datos.total)}`, 'ok');
+    else mostrar(datos.errores ? datos.errores.join(' · ') : datos.message || 'No se ha podido guardar el pedido', 'error');
+  } finally {
+    boton.disabled = false;
+  }
 });
 
 recalcular();
